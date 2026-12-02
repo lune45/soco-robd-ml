@@ -1,5 +1,56 @@
 # SOCO-ROBD-ML
 
+[English](#english) · [简体中文](#简体中文)
+
+## English
+
+**Learning-augmented smoothed online convex optimization on an AI workload power trace**
+
+This project studies how to track a changing power signal while avoiding abrupt changes in the decision variable. At each step, the policy observes the current power measurement and chooses an action. The objective combines **hitting cost**, which penalizes deviation from the observation, and **switching cost**, which penalizes changes between consecutive actions.
+
+### Methods
+
+| Method | Description |
+| --- | --- |
+| R-OBD | Computes each action in closed form from the current observation and the previous action. |
+| Autoregressive LSTM | Learns a decision policy from the current observation, the previous output, and its recurrent state. |
+| Inference-time MLA-ROBD | Adjusts the standalone LSTM's outputs with a closed-form update at inference time. |
+| Train-time MLA-ROBD | Trains a separate LSTM through the differentiable update to minimize the cost of the adjusted actions. |
+
+### Results
+
+The repository contains results from **44 evaluation windows** on one power trace. Lower total cost is better.
+
+| Method | Mean | Median | Maximum |
+| --- | ---: | ---: | ---: |
+| R-OBD | 0.6709 | 0.6291 | 1.1483 |
+| Autoregressive LSTM | **0.6283** | 0.6015 | **1.0757** |
+| Train-time MLA-ROBD | 0.6446 | **0.6010** | 1.0911 |
+
+The standalone LSTM had the lowest mean and maximum cost. Train-time fusion lowered all three reported statistics relative to R-OBD and had the lowest median. The experiment also runs inference-time fusion, whose per-window costs are absent from the committed snapshot.
+
+[Cost distribution](results/test_all_methods_comparison.png) · [Example action trajectories](results/test_seq_0_comparison.png) · [Input power trace](data/AI_workload.csv)
+
+### Run the experiment
+
+Use Python 3.10 or later. The default experiment runs on CPU.
+
+```bash
+python -m venv .venv
+source .venv/bin/activate
+python -m pip install numpy pandas matplotlib torch
+python main.py
+```
+
+On Windows PowerShell, activate the environment with `.\.venv\Scripts\Activate.ps1`. Running [`main.py`](main.py) trains the models and writes costs and figures to `results/`.
+
+### Evaluation scope
+
+The current pipeline normalizes the full trace and creates overlapping windows before splitting them. The saved results describe this experimental setup. For an independent holdout evaluation, split the raw trace first, fit normalization on the training segment, and construct windows separately within each split.
+
+## 简体中文
+# SOCO-ROBD-ML
+
 一个面向**平滑在线凸优化**（Smoothed Online Convex Optimization, SOCO）的实验性实现：在 AI 工作负载功率序列上，对比 R-OBD、纯 LSTM 决策，以及结合机器学习建议的 MLA-ROBD。
 
 项目关注两个彼此制约的目标：决策 $x_t$ 应尽量贴近当前观测 $y_t$，同时避免相邻时刻的决策变化过大。评估使用的序列总成本为：
